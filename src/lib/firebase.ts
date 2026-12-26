@@ -2,7 +2,10 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 import { 
-  getFirestore, 
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc, 
   getDocFromServer, 
   setDoc, 
@@ -17,26 +20,31 @@ import {
   increment,
   deleteDoc,
   getDocs,
+  getDocsFromCache,
   orderBy,
-  enableIndexedDbPersistence
+  limit
 } from 'firebase/firestore';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
+let firestoreDb;
 try {
-  enableIndexedDbPersistence(db).catch((err) => {
-    if (err.code == 'failed-precondition') {
-      console.warn('Multiple tabs open, persistence can only be enabled in one tab at a time.');
-    } else if (err.code == 'unimplemented') {
-      console.warn('The current browser does not support all of the features required to enable persistence');
-    }
-  });
+  firestoreDb = initializeFirestore(
+    app,
+    {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    },
+    firebaseConfig.firestoreDatabaseId
+  );
 } catch (e) {
-  console.warn('Failed to enable persistence', e);
+  console.warn('Persistent multi-tab cache unavailable, falling back to default Firestore instance:', e);
+  firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }
+export const db = firestoreDb;
 
 export const auth = getAuth(app);
 export const storage = getStorage(app);
@@ -52,9 +60,12 @@ if (typeof window !== 'undefined') {
 }
 export { getToken, onMessage };
 
-// Validation connection
+// Lightweight one-time connection check per browser session (avoids hitting server on every reload)
 async function testConnection() {
+  if (typeof window === 'undefined') return;
   try {
+    if (sessionStorage.getItem('fs_conn_checked') === '1') return;
+    sessionStorage.setItem('fs_conn_checked', '1');
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
@@ -88,6 +99,18 @@ export interface FirestoreErrorInfo {
       email?: string | null;
     }[];
   }
+}
+
+export function isRateOrQuotaError(error: unknown): boolean {
+  const code = (error as any)?.code ? String((error as any).code).toLowerCase() : '';
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    code.includes('resource-exhausted') ||
+    msg.includes('rate exceeded') ||
+    msg.includes('quota exceeded') ||
+    msg.includes('resource-exhausted') ||
+    msg.includes('too many requests')
+  );
 }
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
@@ -128,6 +151,8 @@ export {
   increment,
   deleteDoc,
   getDocs,
-  orderBy
+  getDocsFromCache,
+  orderBy,
+  limit
 };
 export type { User };

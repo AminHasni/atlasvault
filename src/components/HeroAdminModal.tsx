@@ -11,8 +11,8 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
     title: slide?.title || '',
     subtitle: slide?.subtitle || '',
     emojis: slide?.emojis?.join(', ') || '',
-    accent: slide?.accent || 'from-violet-500 to-fuchsia-500',
-    bg: slide?.bg || 'bg-violet-600/10',
+    accent: slide?.accent || 'from-red-600 to-rose-500',
+    bg: slide?.bg || 'bg-red-600/10',
     buttonText: slide?.buttonText || '',
     link: slide?.link || '',
     imageUrl: slide?.imageUrl || '',
@@ -62,7 +62,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
       >
         <div className="flex items-center justify-between p-6 border-b border-fg/5">
           <h3 className="text-xl font-bold flex items-center gap-2">
-            <Image className="text-violet-500" />
+            <Image className="text-red-600" />
             {slide ? 'تعديل لافتة' : 'إضافة لافتة جديدة'}
           </h3>
           <button onClick={onClose} className="p-2 hover:bg-fg/5 rounded-full transition-colors">
@@ -76,7 +76,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
             <textarea
               value={formData.title}
               onChange={e => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500"
+              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500"
               rows={3}
               required
             />
@@ -87,7 +87,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
             <textarea
               value={formData.subtitle}
               onChange={e => setFormData({ ...formData, subtitle: e.target.value })}
-              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500"
+              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500"
               rows={2}
             />
           </div>
@@ -98,7 +98,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
               type="text"
               value={formData.emojis}
               onChange={e => setFormData({ ...formData, emojis: e.target.value })}
-              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500"
+              className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500"
               placeholder="✨, 🤖, 🎮, 🎵"
             />
           </div>
@@ -115,8 +115,9 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
               <select
                 value={formData.accent}
                 onChange={e => setFormData({ ...formData, accent: e.target.value })}
-                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 appearance-none"
+                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 appearance-none"
               >
+                <option value="from-red-600 to-rose-500">أحمر - قرمزي (Touskié)</option>
                 <option value="from-violet-500 to-fuchsia-500">بنفسجي - فوشيا</option>
                 <option value="from-emerald-500 to-teal-500">زمردي - تركوازي</option>
                 <option value="from-orange-500 to-red-500">برتقالي - أحمر</option>
@@ -130,8 +131,9 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
               <select
                 value={formData.bg}
                 onChange={e => setFormData({ ...formData, bg: e.target.value })}
-                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 appearance-none"
+                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 appearance-none"
               >
+                <option value="bg-red-600/10">أحمر شفاف (Touskié)</option>
                 <option value="bg-violet-600/10">بنفسجي شفاف</option>
                 <option value="bg-emerald-600/10">زمردي شفاف</option>
                 <option value="bg-orange-600/10">برتقالي شفاف</option>
@@ -150,7 +152,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
                 type="text"
                 value={formData.buttonText}
                 onChange={e => setFormData({ ...formData, buttonText: e.target.value })}
-                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500"
+                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500"
                 placeholder="مثال: تسوق الآن"
               />
             </div>
@@ -159,7 +161,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
               <select
                 value={formData.link}
                 onChange={e => setFormData({ ...formData, link: e.target.value })}
-                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-violet-500 appearance-none"
+                className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 focus:outline-none focus:border-red-500 appearance-none"
               >
                 <option value="">-- بدون رابط --</option>
                 <optgroup label="الصفحات الرئيسية">
@@ -181,7 +183,7 @@ export function HeroAdminModal({ slide, categories, onClose, onSave }: { slide: 
             <button type="button" onClick={onClose} className="px-6 py-3 rounded-xl font-bold hover:bg-fg/5 transition-colors">
               إلغاء
             </button>
-            <button type="submit" disabled={saving} className="px-6 py-3 bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-bold transition-colors flex items-center gap-2">
+            <button type="submit" disabled={saving} className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors flex items-center gap-2">
               <Save size={18} />
               {saving ? 'جاري الحفظ...' : 'حفظ اللافتة'}
             </button>

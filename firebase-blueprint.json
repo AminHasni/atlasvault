@@ -2,20 +2,34 @@
   "entities": {
     "User": {
       "title": "User Profile",
-      "description": "User profile with balance and settings",
+      "description": "User profile with balance, role metadata, and settings",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "email": { "type": "string" },
         "displayName": { "type": "string" },
         "photoURL": { "type": "string" },
+        "phoneNumber": { "type": "string" },
         "balance": { "type": "number" },
+        "role": { "type": "string", "enum": ["user", "admin", "superadmin"] },
         "fcmToken": { "type": "string" },
         "cart": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "email", "balance", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "Admin Role Assignment",
+      "description": "Authoritative RBAC document for admin and superadmin users",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 256 },
+        "role": { "type": "string", "enum": ["admin", "superadmin"] },
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "assignedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["email", "role"]
     },
     "Order": {
       "title": "Order",
@@ -24,11 +38,12 @@
       "properties": {
         "orderId": { "type": "string" },
         "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
         "items": { "type": "array" },
         "total": { "type": "number" },
         "status": {
           "type": "string",
-          "enum": ["pending", "completed", "cancelled"]
+          "enum": ["pending", "paid", "completed", "cancelled"]
         },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -63,6 +78,7 @@
         "slug": { "type": "string" },
         "name": { "type": "string" },
         "icon": { "type": "string" },
+        "imageUrl": { "type": "string" },
         "color": { "type": "string" },
         "parentId": { "type": "string" },
         "level": { "type": "number" }
@@ -81,11 +97,13 @@
         "subCategoryL1": { "type": "string" },
         "subCategoryL2": { "type": "string" },
         "image": { "type": "string" },
+        "imageUrl": { "type": "string" },
         "rating": { "type": "number" },
         "description": { "type": "string" },
         "features": { "type": "array" },
         "duration": { "type": "string" },
-        "badge": { "type": "string" }
+        "badge": { "type": "string" },
+        "options": { "type": "array" }
       },
       "required": ["id", "name", "price", "category", "image", "rating"]
     },
@@ -112,6 +130,7 @@
       "properties": {
         "title": { "type": "string" },
         "icon": { "type": "string" },
+        "imageUrl": { "type": "string" },
         "color": { "type": "string" },
         "bg": { "type": "string" },
         "count": { "type": "number" },
@@ -125,10 +144,25 @@
       "type": "object",
       "properties": {
         "code": { "type": "string" },
+        "type": { "type": "string", "enum": ["discount", "credit"] },
         "value": { "type": "number" },
-        "status": { "type": "string", "enum": ["active", "used", "expired"] }
+        "status": { "type": "string", "enum": ["active", "used", "expired"] },
+        "usedBy": { "type": "string" }
       },
       "required": ["code", "value", "status"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Wallet balance transactions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["deposit", "purchase", "refund"] },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "type", "description"]
     },
     "ServiceRequest": {
       "title": "Service Request",
@@ -148,6 +182,23 @@
         "unreadMessagesUser": { "type": "number" }
       },
       "required": ["userId", "title", "description", "status"]
+    },
+    "P2PRequest": {
+      "title": "P2P Account Sale Request",
+      "description": "User P2P account sale submissions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "accountType": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "phone": { "type": "string" },
+        "proofUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "accountType", "description", "price", "phone", "status"]
     },
     "Message": {
       "title": "Message",
@@ -177,6 +228,10 @@
     }
   },
   "firestore": {
+    "admins/{userId}": {
+      "schema": "AdminRole",
+      "description": "Admin and SuperAdmin RBAC assignments"
+    },
     "users/{userId}": {
       "schema": "User",
       "description": "Private user profiles"
@@ -184,6 +239,10 @@
     "orders/{orderId}": {
       "schema": "Order",
       "description": "Order records"
+    },
+    "orders/{orderId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages for an order"
     },
     "wishlists/{userId}": {
       "schema": "Wishlist",
@@ -201,6 +260,10 @@
       "schema": "GiftCode",
       "description": "Available gift codes"
     },
+    "transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Wallet transaction logs"
+    },
     "serviceRequests/{requestId}": {
       "schema": "ServiceRequest",
       "description": "User requests for new services"
@@ -208,6 +271,10 @@
     "serviceRequests/{requestId}/messages/{messageId}": {
       "schema": "Message",
       "description": "Chat messages for a service request"
+    },
+    "p2pRequests/{requestId}": {
+      "schema": "P2PRequest",
+      "description": "P2P account sale requests"
     },
     "notifications/{notificationId}": {
       "schema": "AppNotification",

@@ -60,7 +60,7 @@ export function ServiceRequestModal({ isOpen, onClose, userId, userEmail }: Serv
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -73,43 +73,43 @@ export function ServiceRequestModal({ isOpen, onClose, userId, userEmail }: Serv
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-md bg-panel border-fg/10 border rounded-[2rem] p-8 shadow-2xl overflow-y-auto max-h-[90vh]"
+          className="relative w-full max-w-md bg-panel border-fg/10 border rounded-3xl sm:rounded-[2rem] p-5 sm:p-8 shadow-2xl overflow-y-auto max-h-[92dvh]"
         >
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-400 to-indigo-500">طلب خدمة جديدة</h2>
-            <button onClick={onClose} className="p-2 hover:bg-fg/5 rounded-full transition-colors">
+          <div className="flex items-center justify-between mb-6 sm:mb-8">
+            <h2 className="text-lg sm:text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-rose-600 dark:from-red-400 dark:to-rose-500">طلب خدمة جديدة</h2>
+            <button onClick={onClose} className="w-10 h-10 flex items-center justify-center hover:bg-fg/5 rounded-full transition-colors" aria-label="إغلاق">
               <X size={20} />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <div>
-              <label className="block text-sm font-bold mb-3">ماهي الخدمة التي تبحث عنها؟</label>
+              <label className="block text-sm font-bold mb-2 sm:mb-3">ماهي الخدمة التي تبحث عنها؟</label>
               <input
                 type="text"
                 required
                 placeholder="مثال: حساب ديزني+"
                 value={formData.title}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="w-full bg-fg/[0.02] border border-fg/10 rounded-2xl px-5 py-4 text-fg outline-none focus:border-violet-500 transition-colors"
+                className="w-full bg-fg/[0.02] border border-fg/10 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 min-h-[44px] text-fg outline-none focus:border-red-500 transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold mb-3">تفاصيل الطلب</label>
+              <label className="block text-sm font-bold mb-2 sm:mb-3">تفاصيل الطلب</label>
               <textarea
                 required
                 placeholder="اذكر أي تفاصيل إضافية..."
                 value={formData.description}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                className="w-full bg-fg/[0.02] border border-fg/10 rounded-2xl px-5 py-4 text-fg outline-none focus:border-violet-500 transition-colors resize-none h-32"
+                className="w-full bg-fg/[0.02] border border-fg/10 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-fg outline-none focus:border-red-500 transition-colors resize-none h-28 sm:h-32"
               />
             </div>
             
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-gradient-to-r from-violet-600 to-indigo-700 hover:from-violet-500 hover:to-indigo-600 text-white rounded-2xl font-black transition-all shadow-lg flex items-center justify-center gap-2 group disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed hover:scale-[1.02]"
+              className="w-full py-3.5 sm:py-4 min-h-[48px] bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-2xl font-black transition-all shadow-lg shadow-red-600/25 flex items-center justify-center gap-2 group disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed hover:scale-[1.02]"
             >
               {loading ? (
                 <>

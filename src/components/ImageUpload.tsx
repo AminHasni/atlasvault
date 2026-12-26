@@ -30,8 +30,8 @@ export function ImageUpload({ value, onChange, className = '', label = 'صورة
           let width = img.width;
           let height = img.height;
           
-          const MAX_WIDTH = 800;
-          const MAX_HEIGHT = 800;
+          const MAX_WIDTH = 480;
+          const MAX_HEIGHT = 480;
 
           if (width > height) {
             if (width > MAX_WIDTH) {
@@ -50,7 +50,7 @@ export function ImageUpload({ value, onChange, className = '', label = 'صورة
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, width, height);
           
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
           onChange(dataUrl);
           setProgress(100);
           setUploading(false);
@@ -104,11 +104,11 @@ export function ImageUpload({ value, onChange, className = '', label = 'صورة
         ) : (
           <div 
             onClick={() => !uploading && fileInputRef.current?.click()}
-            className={`border-2 border-dashed border-fg/20 hover:border-violet-500/50 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-fg/[0.02] hover:bg-fg/[0.05] min-h-[120px] ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
+            className={`border-2 border-dashed border-fg/20 hover:border-red-500/50 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-fg/[0.02] hover:bg-fg/[0.05] min-h-[120px] ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
           >
             {uploading ? (
               <div className="flex flex-col items-center gap-2">
-                <Loader2 size={24} className="text-violet-500 animate-spin" />
+                <Loader2 size={24} className="text-red-600 animate-spin" />
                 <span className="text-sm font-bold text-fg/60" dir="ltr">{Math.round(progress)}% جاري الرفع...</span>
               </div>
             ) : (

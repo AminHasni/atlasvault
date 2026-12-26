@@ -2,7 +2,7 @@ import { toast } from "react-hot-toast";
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, User as UserIcon, Shield, AlertCircle, CheckCircle2, Clock, Info, Paperclip, FileText, Download, Loader2 } from 'lucide-react';
 import { ServiceRequest, UserProfile, Message as MessageType } from '../types';
-import { db, addDoc, collection, query, orderBy, onSnapshot, serverTimestamp, updateDoc, doc, increment } from '../lib/firebase';
+import { db, addDoc, collection, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, doc, increment } from '../lib/firebase';
 import { User } from 'firebase/auth';
 
 interface Message {
@@ -29,7 +29,7 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const q = query(collection(db, 'serviceRequests', request.id!, 'messages'), orderBy('createdAt', 'asc'));
+    const q = query(collection(db, 'serviceRequests', request.id!, 'messages'), orderBy('createdAt', 'asc'), limit(150));
     const unsub = onSnapshot(q, (snapshot) => {
       const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
       setMessages(fetched);
@@ -41,6 +41,8 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
     const clearUnread = async () => {
       if (!request.id) return;
       const isAdminUser = profile?.isAdmin || false;
+      const unreadCount = isAdminUser ? (request.unreadMessagesAdmin || 0) : (request.unreadMessagesUser || 0);
+      if (unreadCount <= 0) return;
       const updateData = isAdminUser ? { unreadMessagesAdmin: 0 } : { unreadMessagesUser: 0 };
       try {
         await updateDoc(doc(db, 'serviceRequests', request.id), updateData);
@@ -192,20 +194,20 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
   const isBuyer = currentUser.uid === request.userId;
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-panel border border-fg/10 rounded-[2.5rem] w-full max-w-5xl h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden" dir="rtl">
+      <div className="relative bg-panel border-0 sm:border border-fg/10 rounded-none sm:rounded-[2.5rem] w-full max-w-5xl h-[100dvh] sm:h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden" dir="rtl">
         
         {/* Right Side: Request Details & Actions */}
-        <div className="w-full md:w-[400px] max-h-[40vh] md:max-h-full bg-fg/[0.02] border-b md:border-b-0 md:border-l border-fg/10 flex flex-col overflow-y-auto shrink-0 z-10 custom-scrollbar">
-          <div className="p-4 md:p-6 border-b border-fg/10 flex items-center justify-between sticky top-0 bg-panel/90 backdrop-blur-md z-20">
-             <h3 className="font-black text-lg md:text-xl">تفاصيل الطلب</h3>
-             <button onClick={onClose} className="p-2 bg-fg/5 rounded-full hover:bg-fg/10 transition-colors md:hidden">
+        <div className="w-full md:w-[400px] max-h-[40dvh] md:max-h-full bg-fg/[0.02] border-b md:border-b-0 md:border-l border-fg/10 flex flex-col overflow-y-auto shrink-0 z-10 custom-scrollbar">
+          <div className="p-3.5 pt-safe sm:p-4 md:p-6 border-b border-fg/10 flex items-center justify-between sticky top-0 bg-panel/95 backdrop-blur-md z-20">
+             <h3 className="font-black text-base sm:text-lg md:text-xl">تفاصيل الطلب</h3>
+             <button onClick={onClose} className="w-10 h-10 flex items-center justify-center bg-fg/5 rounded-full hover:bg-fg/10 transition-colors md:hidden" aria-label="إغلاق">
                 <X size={20} />
              </button>
           </div>
 
-          <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+          <div className="p-3.5 sm:p-4 md:p-6 space-y-4 md:space-y-6">
             {/* Amount */}
             <div className="text-center">
               <p className="font-bold text-lg mb-1">{request.title}</p>
@@ -255,7 +257,7 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
              <div className="flex items-center gap-4">
                <div>
                  <h3 className="font-black text-lg flex items-center gap-2">
-                    <Shield size={18} className="text-violet-400" />
+                    <Shield size={18} className="text-red-600 dark:text-red-400" />
                     محادثة الخدمة المطلوبة
                  </h3>
                </div>
@@ -266,13 +268,13 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
            </div>
 
            {/* Mobile Header (When stacked) */}
-           <div className="md:hidden px-6 py-3 border-y border-fg/10 bg-fg/[0.03] shrink-0 font-bold text-sm flex items-center gap-2">
-             <Shield size={16} className="text-violet-400" /> محادثة الطلب
+           <div className="md:hidden px-4 py-2.5 border-y border-fg/10 bg-fg/[0.03] shrink-0 font-bold text-xs sm:text-sm flex items-center gap-2">
+             <Shield size={15} className="text-red-600 dark:text-red-400" /> محادثة الطلب
            </div>
 
            {/* Messages */}
-           <div className="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar bg-fg/5">
-             <div className="bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-bold p-3 rounded-2xl text-center mx-auto max-w-sm mb-6">
+           <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4 no-scrollbar bg-fg/5">
+             <div className="bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-xs font-bold p-3 rounded-2xl text-center mx-auto max-w-sm mb-4 sm:mb-6">
                 💡 تواصل مباشرة لمعرفة إمكانية توفير الخدمة ومدى توفرها.
              </div>
 
@@ -285,7 +287,7 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
                  const isMe = msg.senderId === currentUser.uid;
                  return (
                    <div key={msg.id} className={`flex flex-col ${isMe ? 'items-start' : 'items-end'}`}>
-                       <div className={`max-w-[85%] p-4 rounded-3xl ${isMe ? 'bg-violet-600 text-white rounded-tr-sm shadow-md' : 'bg-fg/10 text-fg rounded-tl-sm border border-fg/5'}`}>
+                       <div className={`max-w-[85%] p-4 rounded-3xl ${isMe ? 'bg-red-600 text-white rounded-tr-sm shadow-md shadow-red-600/15' : 'bg-fg/10 text-fg rounded-tl-sm border border-fg/5'}`}>
                           <p className="text-sm font-medium leading-relaxed">{msg.text}</p>
 
                           {msg.attachment && (
@@ -318,7 +320,7 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
                           )}
                        </div>
                       <div className="flex items-center gap-1 mt-1.5 px-2 text-[10px] text-fg/40 font-bold">
-                         {msg.isAdmin ? <Shield size={10} className="text-violet-400" /> : <UserIcon size={10} />}
+                         {msg.isAdmin ? <Shield size={10} className="text-red-500" /> : <UserIcon size={10} />}
                          <span>{msg.isAdmin ? 'الدعم الفني' : 'الحريف'}</span>
                       </div>
                    </div>
@@ -329,7 +331,7 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
            </div>
 
            {/* Chat Input */}
-           <form onSubmit={handleSend} className="p-4 bg-fg/[0.02] border-t border-fg/10 shrink-0">
+           <form onSubmit={handleSend} className="p-3 pb-safe sm:p-4 bg-fg/[0.02] border-t border-fg/10 shrink-0">
               <div className="flex items-center gap-2">
                  <input 
                    type="file" 
@@ -342,29 +344,31 @@ export function RequestChatModal({ request, currentUser, profile, onClose }: Req
                    type="button"
                    onClick={() => fileInputRef.current?.click()}
                    disabled={isUploading}
-                   className="w-14 h-14 bg-fg/5 hover:bg-fg/10 text-fg rounded-2xl flex items-center justify-center transition-all disabled:opacity-50 shrink-0 relative overflow-hidden"
+                   className="w-11 h-11 sm:w-14 sm:h-14 bg-fg/5 hover:bg-fg/10 text-fg rounded-2xl flex items-center justify-center transition-all disabled:opacity-50 shrink-0 relative overflow-hidden"
+                   aria-label="إرفاق ملف"
                  >
                    {isUploading ? (
                      <>
                        <Loader2 size={20} className="animate-spin z-10" />
-                       <div className="absolute inset-x-0 bottom-0 bg-violet-500/20 transition-all duration-300" style={{ height: `${uploadProgress}%` }} />
+                       <div className="absolute inset-x-0 bottom-0 bg-red-500/20 transition-all duration-300" style={{ height: `${uploadProgress}%` }} />
                        <span className="absolute bottom-1 text-[8px] font-bold z-10">{uploadProgress}%</span>
                      </>
-                   ) : <Paperclip size={20} />}
+                   ) : <Paperclip size={18} className="sm:w-5 sm:h-5" />}
                  </button>
                  <input 
                    type="text" 
                    value={newMessage}
                    onChange={e => setNewMessage(e.target.value)}
                    placeholder="اكتب رسالتك هنا..." 
-                   className="flex-1 bg-fg/5 border border-fg/10 rounded-2xl px-5 py-4 text-sm outline-none focus:border-violet-500 transition-colors shadow-inner"
+                   className="flex-1 min-w-0 bg-fg/5 border border-fg/10 rounded-2xl px-4 sm:px-5 py-3 sm:py-4 min-h-[44px] text-sm outline-none focus:border-red-500 transition-colors shadow-inner"
                  />
                  <button 
                    type="submit" 
                    disabled={!newMessage.trim()}
-                   className="w-14 h-14 bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center rounded-2xl transition-all disabled:opacity-50 disabled:hover:bg-violet-600 shrink-0 shadow-lg shadow-violet-500/20"
+                   className="w-11 h-11 sm:w-14 sm:h-14 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center rounded-2xl transition-all disabled:opacity-50 disabled:hover:bg-red-600 shrink-0 shadow-lg shadow-red-600/20"
+                   aria-label="إرسال"
                  >
-                    <Send size={20} className={newMessage.trim() ? "translate-x-[-2px]" : ""} />
+                    <Send size={18} className={`sm:w-5 sm:h-5 ${newMessage.trim() ? "translate-x-[-2px]" : ""}`} />
                  </button>
               </div>
            </form>

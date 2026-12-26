@@ -6,32 +6,41 @@
 @theme {
   --font-sans: "Tajawal", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-arabic: "Tajawal", sans-serif;
-  --color-fg: #0a0a0a;
-  --color-bg: #f8fafc;
+  --color-fg: #111827;
+  --color-bg: #ffffff;
   --color-panel: #ffffff;
 }
 
 @layer base {
   :root {
-    --color-fg: #0f172a;
-    --color-bg: #f8fafc;
+    --color-fg: #111827;
+    --color-bg: #ffffff;
     --color-panel: #ffffff;
     color-scheme: light;
   }
   .dark {
-    --color-fg: #f8fafc;
-    --color-bg: #020617; /* Slate 950 */
-    --color-panel: #0f172a; /* Slate 900 */
+    --color-fg: #ffffff;
+    --color-bg: #09090b;
+    --color-panel: #141418;
     color-scheme: dark;
   }
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     background-color: var(--color-bg);
     color: var(--color-fg);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  button, a, select, input, textarea {
+    touch-action: manipulation;
   }
   option {
     background-color: var(--color-panel);
@@ -40,12 +49,19 @@
 }
 
 @layer utilities {
-  .hide-scrollbar {
+  .hide-scrollbar, .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .hide-scrollbar::-webkit-scrollbar {
+  .hide-scrollbar::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
   }
 }
 

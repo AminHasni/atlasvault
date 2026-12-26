@@ -2,8 +2,10 @@ import { toast } from "react-hot-toast";
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, User as UserIcon, Shield, AlertCircle, CheckCircle2, Clock, Wallet, Info, Paperclip, FileText, Download, Loader2, AlertTriangle, Lock } from 'lucide-react';
 import { Order, UserProfile, Message as MessageType } from '../types';
-import { db, addDoc, collection, query, orderBy, onSnapshot, serverTimestamp, updateDoc, doc, increment } from '../lib/firebase';
+import { db, addDoc, collection, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, doc, increment } from '../lib/firebase';
 import { User } from 'firebase/auth';
+import { QRCodeSVG } from 'qrcode.react';
+import { PaymentMethodLogo } from './PaymentLogos';
 
 interface Message {
   id: string;
@@ -29,6 +31,9 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('d17');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
+  const [binanceData, setBinanceData] = useState<{ qrcodeLink?: string, checkoutUrl?: string, deeplink?: string } | null>(null);
+  const [isGeneratingBinance, setIsGeneratingBinance] = useState(false);
+
   // Security confirmation state
   const [confirmAction, setConfirmAction] = useState<'paid' | 'completed' | 'cancelled' | null>(null);
   const [isAgreed, setIsAgreed] = useState(false);
@@ -57,11 +62,18 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
       details: [
         { label: 'رقم الهاتف', value: '55 123 456' }
       ]
+    },
+    {
+      id: 'binance',
+      name: 'Binance Pay',
+      details: [
+        { label: 'Pay ID', value: import.meta.env.VITE_BINANCE_PAY_ID || '123456789' }
+      ]
     }
   ];
 
   useEffect(() => {
-    const q = query(collection(db, 'orders', order.orderId, 'messages'), orderBy('createdAt', 'asc'));
+    const q = query(collection(db, 'orders', order.orderId, 'messages'), orderBy('createdAt', 'asc'), limit(150));
     const unsub = onSnapshot(q, (snapshot) => {
       const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
       setMessages(fetched);
@@ -73,6 +85,8 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
     const clearUnread = async () => {
       if (!order.orderId) return;
       const isAdminUser = profile?.isAdmin || false;
+      const unreadCount = isAdminUser ? (order.unreadMessagesAdmin || 0) : (order.unreadMessagesUser || 0);
+      if (unreadCount <= 0) return;
       const updateData = isAdminUser ? { unreadMessagesAdmin: 0 } : { unreadMessagesUser: 0 };
       try {
         await updateDoc(doc(db, 'orders', order.orderId), updateData);
@@ -86,6 +100,32 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const generateBinanceOrder = async () => {
+    setIsGeneratingBinance(true);
+    try {
+      const res = await fetch('/api/binance-pay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          amount: order.total,
+          description: `Order ${order.orderId}`
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setBinanceData(data.data);
+      } else {
+        toast.error(data.error || 'فشل في إنشاء طلب Binance Pay');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('حدث خطأ أثناء الاتصال بالخادم');
+    } finally {
+      setIsGeneratingBinance(false);
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -217,7 +257,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
       case 'completed': return { text: 'تم التنفيذ', color: 'text-emerald-500', bg: 'bg-emerald-500/10', icon: <CheckCircle2 size={16} /> };
       case 'cancelled': return { text: 'ملغى', color: 'text-red-500', bg: 'bg-red-500/10', icon: <AlertCircle size={16} /> };
       case 'paid': return { text: 'في انتظار التأكيد', color: 'text-amber-500', bg: 'bg-amber-500/10', icon: <Clock size={16} /> };
-      default: return { text: 'في انتظار الدفع', color: 'text-violet-500', bg: 'bg-violet-500/10', icon: <Wallet size={16} /> };
+      default: return { text: 'في انتظار الدفع', color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10', icon: <Wallet size={16} /> };
     }
   };
 
@@ -225,24 +265,24 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
   const isBuyer = currentUser.uid === order.userId;
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-panel border border-fg/10 rounded-[2.5rem] w-full max-w-5xl h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden" dir="rtl">
+      <div className="relative bg-panel border-0 sm:border border-fg/10 rounded-none sm:rounded-[2.5rem] w-full max-w-5xl h-[100dvh] sm:h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden" dir="rtl">
         
         {/* Right Side: Order Details & Actions */}
-        <div className="w-full md:w-[400px] max-h-[40vh] md:max-h-full bg-fg/[0.02] border-b md:border-b-0 md:border-l border-fg/10 flex flex-col overflow-y-auto shrink-0 z-10 custom-scrollbar">
-          <div className="p-4 md:p-6 border-b border-fg/10 flex items-center justify-between sticky top-0 bg-panel/90 backdrop-blur-md z-20">
-             <h3 className="font-black text-lg md:text-xl">تفاصيل الطلب</h3>
-             <button onClick={onClose} className="p-2 bg-fg/5 rounded-full hover:bg-fg/10 transition-colors md:hidden">
+        <div className="w-full md:w-[400px] max-h-[42dvh] md:max-h-full bg-fg/[0.02] border-b md:border-b-0 md:border-l border-fg/10 flex flex-col overflow-y-auto shrink-0 z-10 custom-scrollbar">
+          <div className="p-3.5 pt-safe sm:p-4 md:p-6 border-b border-fg/10 flex items-center justify-between sticky top-0 bg-panel/95 backdrop-blur-md z-20">
+             <h3 className="font-black text-base sm:text-lg md:text-xl">تفاصيل الطلب</h3>
+             <button onClick={onClose} className="w-10 h-10 flex items-center justify-center bg-fg/5 rounded-full hover:bg-fg/10 transition-colors md:hidden" aria-label="إغلاق">
                 <X size={20} />
              </button>
           </div>
 
-          <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+          <div className="p-3.5 sm:p-4 md:p-6 space-y-4 md:space-y-6">
             {/* Amount */}
             <div className="text-center">
-              <p className="text-sm font-bold text-fg/40 mb-1">المبلغ المطلوب</p>
-              <div className="text-4xl font-black text-violet-400">
+              <p className="text-xs sm:text-sm font-bold text-fg/40 mb-1">المبلغ المطلوب</p>
+              <div className="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400 tabular-nums">
                 {(Number(order.total) || 0).toFixed(3)} DT
               </div>
               <div className={`mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold ${statusInfo.bg} ${statusInfo.color}`}>
@@ -284,7 +324,10 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                           
                           <div className="bg-bg border border-amber-500/20 p-4 rounded-xl space-y-4 my-2 relative overflow-hidden">
                              <div className="absolute top-0 right-0 w-1 h-full bg-amber-500 rounded-r-lg" />
-                             <div>
+                             <div className="flex items-center gap-2.5">
+                                <div className="shrink-0 bg-fg/5 border border-fg/10 rounded-lg px-2.5 py-1.5 flex items-center justify-center">
+                                  <PaymentMethodLogo name={selectedPaymentMethod === 'bank' ? 'تحويل بنكي' : selectedPaymentMethod} compact />
+                                </div>
                                 <select 
                                   value={selectedPaymentMethod}
                                   onChange={(e) => setSelectedPaymentMethod(e.target.value)}
@@ -302,9 +345,48 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                                 {paymentMethods.find(m => m.id === selectedPaymentMethod)?.details.map((detail, idx) => (
                                   <div key={idx} className="flex justify-between items-center text-xs">
                                     <span className="text-fg/60">{detail.label}</span>
-                                    <span className="font-mono font-black tracking-wider text-violet-500 dark:text-violet-400 select-all">{detail.value}</span>
+                                    <span className="font-mono font-black tracking-wider text-red-600 dark:text-red-400 select-all">{detail.value}</span>
                                   </div>
                                 ))}
+                                {selectedPaymentMethod === 'binance' && (
+                                  <div className="flex flex-col items-center justify-center pt-4 pb-1">
+                                    {binanceData ? (
+                                      <>
+                                        <div className="bg-white p-2 rounded-xl mb-3">
+                                          {binanceData.qrcodeLink ? (
+                                            <img src={binanceData.qrcodeLink} alt="Binance QR" className="w-32 h-32" />
+                                          ) : binanceData.deeplink || binanceData.checkoutUrl ? (
+                                            <QRCodeSVG value={binanceData.deeplink || binanceData.checkoutUrl || ''} size={120} />
+                                          ) : null}
+                                        </div>
+                                        <span className="text-[10px] text-fg/50 mb-3">امسح الرمز بواسطة تطبيق Binance</span>
+                                        {binanceData.checkoutUrl && (
+                                          <a 
+                                            href={binanceData.checkoutUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="px-4 py-2 bg-[#FCD535] text-black font-bold rounded-lg text-xs"
+                                          >
+                                            الدفع المباشر
+                                          </a>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <button 
+                                        onClick={generateBinanceOrder}
+                                        disabled={isGeneratingBinance}
+                                        className="flex flex-col items-center justify-center gap-2"
+                                      >
+                                        <div className="bg-white/10 p-4 rounded-xl border border-fg/10 flex items-center justify-center">
+                                          {isGeneratingBinance ? <Loader2 size={32} className="animate-spin text-fg" /> : <QRCodeSVG value="placeholder" size={80} opacity={0.3} />}
+                                        </div>
+                                        <span className="px-4 py-2 bg-fg text-bg font-bold rounded-lg text-xs">
+                                          {isGeneratingBinance ? 'جاري الإنشاء...' : 'إنشاء رمز الدفع (Binance Pay)'}
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                              </div>
                           </div>
                           
@@ -323,8 +405,8 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
               )}
               
               {order.status === 'paid' && !isBuyer && (
-                 <div className="bg-violet-500/10 border border-violet-500/20 rounded-3xl p-5 space-y-4">
-                    <h4 className="font-bold text-violet-500 flex items-center gap-2">
+                 <div className="bg-red-500/10 border border-red-500/20 rounded-3xl p-5 space-y-4">
+                    <h4 className="font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
                        <Shield size={18} />
                        التحقق من الدفع (إجراء أمني)
                     </h4>
@@ -344,7 +426,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
               {isBuyer ? (
                 <>
                   {order.status === 'pending' && (
-                    <button onClick={() => { setConfirmAction('paid'); setIsAgreed(false); }} className="w-full py-4 bg-violet-600 hover:bg-violet-500 text-white font-black rounded-xl transition-all shadow-lg shadow-violet-500/20">
+                    <button onClick={() => { setConfirmAction('paid'); setIsAgreed(false); }} className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl transition-all shadow-lg shadow-red-600/20">
                       تم الدفع، أخبر البائع
                     </button>
                   )}
@@ -384,7 +466,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
              <div className="flex items-center gap-4">
                <div>
                  <h3 className="font-black text-lg flex items-center gap-2">
-                    <Shield size={18} className="text-violet-400" />
+                    <Shield size={18} className="text-red-600 dark:text-red-400" />
                     محادثة ملحقة بالطلب
                  </h3>
                </div>
@@ -395,13 +477,13 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
            </div>
 
            {/* Mobile Header (When stacked) */}
-           <div className="md:hidden px-6 py-3 border-y border-fg/10 bg-fg/[0.03] shrink-0 font-bold text-sm flex items-center gap-2">
-             <Shield size={16} className="text-violet-400" /> محادثة الطلب
+           <div className="md:hidden px-4 py-2.5 border-y border-fg/10 bg-fg/[0.03] shrink-0 font-bold text-xs sm:text-sm flex items-center gap-2">
+             <Shield size={15} className="text-red-600 dark:text-red-400" /> محادثة الطلب
            </div>
 
            {/* Messages */}
-           <div className="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar bg-fg/5">
-             <div className="bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-bold p-3 rounded-2xl text-center mx-auto max-w-sm mb-6">
+           <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-3.5 sm:space-y-4 no-scrollbar bg-fg/5">
+             <div className="bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-bold p-3 rounded-2xl text-center mx-auto max-w-sm mb-4 sm:mb-6">
                 💡 التداول بأمان: قم بإرفاق صور تحويل الأموال هنا لتسريع العملية. لا تقم بتحويل الأموال خارج القنوات المتفق عليها.
              </div>
 
@@ -424,7 +506,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                  const isMe = msg.senderId === currentUser.uid;
                  return (
                    <div key={msg.id} className={`flex flex-col ${isMe ? 'items-start' : 'items-end'}`}>
-                      <div className={`max-w-[85%] p-4 rounded-3xl ${isMe ? 'bg-violet-600 text-white rounded-tr-sm shadow-md' : 'bg-fg/10 text-fg rounded-tl-sm border border-fg/5'}`}>
+                      <div className={`max-w-[85%] p-4 rounded-3xl ${isMe ? 'bg-red-600 text-white rounded-tr-sm shadow-md shadow-red-600/15' : 'bg-fg/10 text-fg rounded-tl-sm border border-fg/5'}`}>
                          <p className="text-sm font-medium leading-relaxed">{msg.text}</p>
                          
                          {msg.attachment && (
@@ -457,7 +539,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                          )}
                       </div>
                       <div className="flex items-center gap-1 mt-1.5 px-2 text-[10px] text-fg/40 font-bold">
-                         {msg.isAdmin ? <Shield size={10} className="text-violet-400" /> : <UserIcon size={10} />}
+                         {msg.isAdmin ? <Shield size={10} className="text-red-500" /> : <UserIcon size={10} />}
                          <span>{msg.isAdmin ? 'الدعم الفني' : 'الحريف'}</span>
                       </div>
                    </div>
@@ -468,7 +550,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
            </div>
 
            {/* Chat Input */}
-           <form onSubmit={handleSend} className="p-4 bg-fg/[0.02] border-t border-fg/10 shrink-0">
+           <form onSubmit={handleSend} className="p-3 pb-safe sm:p-4 bg-fg/[0.02] border-t border-fg/10 shrink-0">
               <div className="flex items-center gap-2">
                  <input 
                    type="file" 
@@ -481,30 +563,32 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                    type="button"
                    onClick={() => fileInputRef.current?.click()}
                    disabled={isUploading || order.status === 'cancelled' || order.status === 'completed'}
-                   className="w-14 h-14 bg-fg/5 hover:bg-fg/10 text-fg rounded-2xl flex items-center justify-center transition-all disabled:opacity-50 shrink-0 relative overflow-hidden"
+                   className="w-11 h-11 sm:w-14 sm:h-14 bg-fg/5 hover:bg-fg/10 text-fg rounded-2xl flex items-center justify-center transition-all disabled:opacity-50 shrink-0 relative overflow-hidden"
+                   aria-label="إرفاق ملف"
                  >
                    {isUploading ? (
                      <>
                        <Loader2 size={20} className="animate-spin z-10" />
-                       <div className="absolute inset-x-0 bottom-0 bg-violet-500/20 transition-all duration-300" style={{ height: `${uploadProgress}%` }} />
+                       <div className="absolute inset-x-0 bottom-0 bg-red-500/20 transition-all duration-300" style={{ height: `${uploadProgress}%` }} />
                        <span className="absolute bottom-1 text-[8px] font-bold z-10">{uploadProgress}%</span>
                      </>
-                   ) : <Paperclip size={20} />}
+                   ) : <Paperclip size={18} className="sm:w-5 sm:h-5" />}
                  </button>
                  <input 
                    type="text" 
                    value={newMessage}
                    onChange={e => setNewMessage(e.target.value)}
                    placeholder="اكتب رسالتك هنا..." 
-                   className="flex-1 bg-fg/5 border border-fg/10 rounded-2xl px-5 py-4 text-sm outline-none focus:border-violet-500 transition-colors shadow-inner"
+                   className="flex-1 min-w-0 bg-fg/5 border border-fg/10 rounded-2xl px-4 sm:px-5 py-3 sm:py-4 min-h-[44px] text-sm outline-none focus:border-red-500 transition-colors shadow-inner"
                    disabled={order.status === 'cancelled' || order.status === 'completed'}
                  />
                  <button 
                    type="submit" 
                    disabled={!newMessage.trim() || order.status === 'cancelled' || order.status === 'completed'}
-                   className="w-14 h-14 bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center rounded-2xl transition-all disabled:opacity-50 disabled:hover:bg-violet-600 shrink-0 shadow-lg shadow-violet-500/20"
+                   className="w-11 h-11 sm:w-14 sm:h-14 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center rounded-2xl transition-all disabled:opacity-50 disabled:hover:bg-red-600 shrink-0 shadow-lg shadow-red-600/20"
+                   aria-label="إرسال"
                  >
-                    <Send size={20} className={newMessage.trim() ? "translate-x-[-2px]" : ""} />
+                    <Send size={18} className={`sm:w-5 sm:h-5 ${newMessage.trim() ? "translate-x-[-2px]" : ""}`} />
                  </button>
               </div>
            </form>
@@ -534,7 +618,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
             <div className="bg-fg/5 rounded-2xl p-4 mb-6 text-sm font-medium leading-relaxed">
               {confirmAction === 'paid' && (
                 <p className="text-fg/80">
-                  يرجى التأكد من أنك قمت بتحويل مبلغ <span className="font-black text-violet-400">{(Number(order.total) || 0).toFixed(3)} DT</span> كاملاً إلى حساب البائع. النقر على تأكيد دون إتمام الدفع قد يؤدي إلى حظر حسابك.
+                  يرجى التأكد من أنك قمت بتحويل مبلغ <span className="font-black text-red-600 dark:text-red-400">{(Number(order.total) || 0).toFixed(3)} DT</span> كاملاً إلى حساب البائع. النقر على تأكيد دون إتمام الدفع قد يؤدي إلى حظر حسابك.
                 </p>
               )}
               {confirmAction === 'completed' && (
@@ -556,7 +640,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                   type="checkbox" 
                   checked={isAgreed}
                   onChange={(e) => setIsAgreed(e.target.checked)}
-                  className="peer appearance-none w-5 h-5 border-2 border-fg/30 rounded bg-transparent checked:bg-violet-500 checked:border-violet-500 transition-colors"
+                  className="peer appearance-none w-5 h-5 border-2 border-fg/30 rounded bg-transparent checked:bg-red-600 checked:border-red-600 transition-colors"
                 />
                 <CheckCircle2 size={14} className="absolute text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
               </div>
@@ -584,7 +668,7 @@ export function OrderChatModal({ order, currentUser, profile, onClose }: OrderCh
                 className={`flex-1 py-3 font-black rounded-xl transition-all shadow-lg ${
                   confirmAction === 'cancelled'
                   ? 'bg-red-500 hover:bg-red-400 text-white shadow-red-500/20 disabled:bg-red-500/50'
-                  : 'bg-violet-600 hover:bg-violet-500 text-white shadow-violet-500/20 disabled:bg-violet-500/50'
+                  : 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/20 disabled:bg-red-600/50'
                 }`}
               >
                 {confirmAction === 'cancelled' ? 'تأكيد الإلغاء' : 'تأكيد'}

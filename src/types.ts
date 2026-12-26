@@ -30,6 +30,16 @@ export interface Category {
   level: number;
 }
 
+export type UserRole = 'user' | 'admin' | 'superadmin';
+
+export interface AdminRecord {
+  userId: string;
+  email: string;
+  role: 'admin' | 'superadmin';
+  assignedAt?: any;
+  assignedBy?: string;
+}
+
 export interface UserProfile {
   userId: string;
   email: string;
@@ -38,7 +48,9 @@ export interface UserProfile {
   balance: number;
   createdAt: any;
   updatedAt: any;
+  role?: UserRole;
   isAdmin?: boolean;
+  isSuperAdmin?: boolean;
   fcmToken?: string;
   cart?: any[];
   phoneNumber?: string;

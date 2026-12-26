@@ -91,7 +91,7 @@ export function GiftAdminModal({ giftCode, onClose, onSave }: GiftAdminModalProp
                 required
                 value={formData.code || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
-                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500 font-mono tracking-widest text-center"
+                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500 font-mono tracking-widest text-center"
               />
             </div>
             
@@ -104,7 +104,7 @@ export function GiftAdminModal({ giftCode, onClose, onSave }: GiftAdminModalProp
                   min="0"
                   value={formData.value || 0}
                   onChange={(e) => setFormData(prev => ({ ...prev, value: Number(e.target.value) }))}
-                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500"
+                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500"
                 />
               </div>
               
@@ -113,7 +113,7 @@ export function GiftAdminModal({ giftCode, onClose, onSave }: GiftAdminModalProp
                 <select
                   value={formData.status || 'active'}
                   onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
-                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500"
+                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500"
                 >
                   <option value="active" className="bg-background">فعال</option>
                   <option value="used" className="bg-background">مستعمل</option>
@@ -133,7 +133,7 @@ export function GiftAdminModal({ giftCode, onClose, onSave }: GiftAdminModalProp
               </button>
               <button
                 type="submit"
-                className="flex-1 px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
                 disabled={loading}
               >
                 {loading ? 'قيد الحفظ...' : (

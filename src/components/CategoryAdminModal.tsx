@@ -14,7 +14,7 @@ interface CategoryAdminModalProps {
 
 export function CategoryAdminModal({ category, categories, onClose, onSave }: CategoryAdminModalProps) {
   const [formData, setFormData] = useState<Partial<Category>>({
-    name: '', icon: '📦', imageUrl: '', color: 'bg-violet-500/10 text-violet-500', level: 0, parentId: '', ...category
+    name: '', icon: '📦', imageUrl: '', color: 'bg-red-500/10 text-red-600 dark:text-red-400', level: 0, parentId: '', ...category
   });
 
   const handleSave = async () => {
@@ -37,7 +37,7 @@ export function CategoryAdminModal({ category, categories, onClose, onSave }: Ca
       name: formData.name,
       icon: formData.icon || '📦',
       imageUrl: formData.imageUrl || '',
-      color: formData.color || 'bg-violet-500/10 text-violet-500',
+      color: formData.color || 'bg-red-500/10 text-red-600 dark:text-red-400',
       level: Number(formData.level),
       parentId: formData.parentId || null,
     };
@@ -78,27 +78,27 @@ export function CategoryAdminModal({ category, categories, onClose, onSave }: Ca
         <div className="space-y-6">
           <div>
             <label className="block text-sm font-bold text-fg/60 mb-2">اسم الصنف</label>
-            <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-violet-500" />
+            <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-red-500" />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <div>
                <label className="block text-sm font-bold text-fg/60 mb-2">إيموجي</label>
-               <input type="text" value={formData.icon} onChange={e => setFormData({...formData, icon: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-violet-500" />
+               <input type="text" value={formData.icon} onChange={e => setFormData({...formData, icon: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-red-500" />
             </div>
             <div className="col-span-2 md:col-span-1">
                <ImageUpload value={formData.imageUrl || ''} onChange={url => setFormData({...formData, imageUrl: url})} label="صورة الصنف (اختياري)" />
             </div>
             <div>
                <label className="block text-sm font-bold text-fg/60 mb-2">الألوان (Tailwind Classes)</label>
-               <input type="text" value={formData.color} onChange={e => setFormData({...formData, color: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-violet-500 text-left" dir="ltr" />
+               <input type="text" value={formData.color} onChange={e => setFormData({...formData, color: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-red-500 text-left" dir="ltr" />
             </div>
           </div>
 
           {!category?.slug && (
             <div>
               <label className="block text-sm font-bold text-fg/60 mb-2">المستوى</label>
-              <select value={formData.level} onChange={e => setFormData({...formData, level: Number(e.target.value), parentId: ''})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-violet-500">
+              <select value={formData.level} onChange={e => setFormData({...formData, level: Number(e.target.value), parentId: ''})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-red-500">
                 <option value={0}>0 (صنف أساسي)</option>
                 <option value={1}>1 (صنف فرعي متفرع من أساسي)</option>
                 <option value={2}>2 (صنف فرعي متفرع من مستوى 1)</option>
@@ -109,14 +109,14 @@ export function CategoryAdminModal({ category, categories, onClose, onSave }: Ca
           {formData.level && Number(formData.level) > 0 ? (
             <div>
               <label className="block text-sm font-bold text-fg/60 mb-2">الصنف الأب</label>
-              <select value={formData.parentId || ''} onChange={e => setFormData({...formData, parentId: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-violet-500">
+              <select value={formData.parentId || ''} onChange={e => setFormData({...formData, parentId: e.target.value})} className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 outline-none focus:border-red-500">
                 <option value="">اختر الصنف الأب...</option>
                 {getParentOptions().map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
               </select>
             </div>
           ) : null}
 
-          <button onClick={handleSave} className="w-full py-4 bg-violet-600 hover:bg-violet-500 text-white font-black rounded-xl transition-all shadow-lg shadow-violet-500/20 text-lg flex justify-center items-center gap-2 mt-4">
+          <button onClick={handleSave} className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl transition-all shadow-lg shadow-red-600/20 text-lg flex justify-center items-center gap-2 mt-4">
             <Check size={20} />
             حفظ الصنف
           </button>

@@ -50,7 +50,7 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({ isOpen, on
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -62,25 +62,26 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({ isOpen, on
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-md bg-panel border border-fg/10 rounded-[2rem] overflow-hidden shadow-2xl"
+            className="relative w-full max-w-md bg-panel border border-fg/10 rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col"
             dir="rtl"
           >
-            <div className="flex items-center justify-between p-6 border-b border-fg/5">
-              <h2 className="text-xl font-bold flex items-center gap-2 text-fg">
-                <User className="text-violet-600" />
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-fg/5 shrink-0">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2 text-fg">
+                <User className="text-red-600" />
                 أكمل بياناتك للمواصلة
               </h2>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-fg/5 rounded-full transition-colors"
+                className="w-10 h-10 flex items-center justify-center hover:bg-fg/5 rounded-full transition-colors"
                 type="button"
+                aria-label="إغلاق"
               >
                 <X size={20} className="text-fg/60" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5 text-fg">
-              <p className="text-sm text-fg/60 leading-relaxed font-medium">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 text-fg overflow-y-auto">
+              <p className="text-xs sm:text-sm text-fg/60 leading-relaxed font-medium">
                 لكي نتمكن من تقديم أفضل خدمة وتسهيل التواصل معك في أسرع وقت، الرجاء إكمال معلوماتك الشخصية.
               </p>
 
@@ -93,7 +94,7 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({ isOpen, on
                     required
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="w-full bg-fg/5 border border-fg/10 rounded-xl py-3 pr-11 pl-4 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all font-medium"
+                    className="w-full bg-fg/5 border border-fg/10 rounded-xl py-3 pr-11 pl-4 min-h-[44px] focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all font-medium"
                     placeholder="اكتب اسمك الكامل"
                   />
                 </div>
@@ -108,7 +109,7 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({ isOpen, on
                     required
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full bg-fg/5 border border-fg/10 rounded-xl py-3 pr-4 pl-11 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all text-left dir-ltr font-medium text-lg tracking-wider"
+                    className="w-full bg-fg/5 border border-fg/10 rounded-xl py-3 pr-4 pl-11 min-h-[44px] focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all text-left dir-ltr font-medium text-base sm:text-lg tracking-wider"
                     placeholder="مثال: 55 123 456"
                     dir="ltr"
                   />
@@ -119,7 +120,7 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({ isOpen, on
                 <button
                   type="submit"
                   disabled={isSubmitting || !phoneNumber.trim() || !displayName.trim()}
-                  className="w-full py-4 bg-violet-600 hover:bg-violet-700 text-white font-bold tracking-wide rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_10px_20px_-10px_rgba(139,92,246,0.6)] hover:shadow-[0_10px_25px_-5px_rgba(139,92,246,0.7)]"
+                  className="w-full py-3.5 sm:py-4 min-h-[48px] bg-red-600 hover:bg-red-700 text-white font-bold tracking-wide rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_10px_20px_-10px_rgba(220,38,38,0.55)] hover:shadow-[0_10px_25px_-5px_rgba(220,38,38,0.65)]"
                 >
                   {isSubmitting ? 'جاري الحفظ...' : (
                     <>

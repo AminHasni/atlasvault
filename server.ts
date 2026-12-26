@@ -1,10 +1,10 @@
 import express from 'express';
 import path from 'path';
-import { createServer as createViteServer } from 'vite';
+import crypto from 'crypto';
 
 // Initialize Express App
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 
@@ -92,11 +92,96 @@ app.post('/api/notify-order', async (req, res) => {
   }
 });
 
+// Helper function for Binance signature
+function generateBinanceSignature(payload: string, secretKey: string) {
+  return crypto.createHmac('sha512', secretKey).update(payload).digest('hex').toUpperCase();
+}
+
+// Binance Pay Create Order Endpoint
+app.post('/api/binance-pay/order', async (req, res) => {
+  try {
+    const { orderId, amount, description } = req.body;
+    
+    const apiKey = process.env.BINANCE_PAY_API_KEY;
+    const secretKey = process.env.BINANCE_PAY_SECRET_KEY;
+    
+    if (!apiKey || !secretKey) {
+      return res.status(500).json({ success: false, error: 'Binance Pay API keys not configured' });
+    }
+
+    const timestamp = Date.now().toString();
+    const nonce = crypto.randomBytes(16).toString('hex');
+    
+    const reqBody = {
+      env: { terminalType: "WEB" },
+      merchantTradeNo: orderId || `ORDER_${Date.now()}`,
+      orderAmount: amount,
+      currency: "USDT",
+      goods: {
+        goodsType: "01",
+        goodsCategory: "Z000",
+        referenceGoodsId: "PROD_001",
+        goodsName: description || "Order Payment"
+      }
+    };
+    
+    const bodyStr = JSON.stringify(reqBody);
+    const payload = timestamp + "\n" + nonce + "\n" + bodyStr + "\n";
+    const signature = generateBinanceSignature(payload, secretKey);
+    
+    const response = await fetch('https://bpay.binanceapi.com/binancepay/openapi/v2/order', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'BinancePay-Timestamp': timestamp,
+        'BinancePay-Nonce': nonce,
+        'BinancePay-Certificate-SN': apiKey,
+        'BinancePay-Signature': signature
+      },
+      body: bodyStr
+    });
+    
+    const data = await response.json();
+    
+    if (data.status === 'SUCCESS') {
+      res.json({ success: true, data: data.data });
+    } else {
+      console.error("Binance Pay Error:", data);
+      res.status(400).json({ success: false, error: data.errorMessage || 'Failed to create Binance order' });
+    }
+  } catch (err) {
+    console.error("Binance Pay Exception:", err);
+    res.status(500).json({ success: false, error: 'Internal server error' });
+  }
+});
+
+// Binance Webhook Endpoint
+app.post('/api/binance-pay/webhook', (req, res) => {
+  const body = req.body;
+  
+  if (body && body.bizStatus === 'PAY_SUCCESS') {
+    try {
+      const dataStr = body.data;
+      const data = JSON.parse(dataStr);
+      const orderId = data.merchantTradeNo;
+      
+      console.log(`[Binance Webhook] Payment success for order: ${orderId}`);
+      // NOTE: In a full production app with Firebase Admin SDK, we would update the Firestore order here.
+      // e.g. await admin.firestore().collection('orders').doc(orderId).update({ paymentStatus: 'PAID' });
+    } catch (e) {
+      console.error("[Binance Webhook] Error parsing webhook data:", e);
+    }
+  }
+  
+  res.status(200).json({ returnCode: "SUCCESS", returnMessage: null });
+});
+
 async function startServer() {
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);

@@ -15,8 +15,8 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
     title: '',
     icon: 'Monitor',
     imageUrl: '',
-    color: 'text-blue-500',
-    bg: 'bg-blue-500/10',
+    color: 'text-red-600',
+    bg: 'bg-red-500/10',
     count: 10,
     desc: ''
   });
@@ -89,7 +89,7 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
                 required
                 value={formData.title || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500"
+                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500"
               />
             </div>
 
@@ -99,7 +99,7 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
                 required
                 value={formData.desc || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, desc: e.target.value }))}
-                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500 resize-none h-24"
+                className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500 resize-none h-24"
               />
             </div>
             
@@ -110,7 +110,7 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
                  value={formData.imageUrl || ''}
                  onChange={(e) => setFormData(prev => ({ ...prev, imageUrl: e.target.value }))}
                  placeholder="https://..."
-                 className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500 text-left"
+                 className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500 text-left"
                  dir="ltr"
                />
             </div>
@@ -124,20 +124,20 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
                   min="0"
                   value={formData.count || 0}
                   onChange={(e) => setFormData(prev => ({ ...prev, count: Number(e.target.value) }))}
-                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500"
+                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500"
                 />
               </div>
               
               <div>
                 <label className="block text-sm font-bold mb-2">اللون (Tailwind Class)</label>
                 <select
-                  value={formData.color || 'text-blue-500'}
+                  value={formData.color || 'text-red-600'}
                   onChange={(e) => {
                      const color = e.target.value;
                      const bg = color.replace('text-', 'bg-') + '/10';
                      setFormData(prev => ({ ...prev, color, bg }));
                   }}
-                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-amber-500"
+                  className="w-full bg-fg/[0.02] border border-fg/10 rounded-xl px-4 py-3 text-fg outline-none focus:border-red-500"
                 >
                   <option value="text-blue-500" className="bg-background">أزرق</option>
                   <option value="text-red-500" className="bg-background">أحمر</option>
@@ -161,7 +161,7 @@ export function AccountAdminModal({ accountCat, onClose, onSave }: AccountAdminM
               </button>
               <button
                 type="submit"
-                className="flex-1 px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
                 disabled={loading}
               >
                 {loading ? 'قيد الحفظ...' : (

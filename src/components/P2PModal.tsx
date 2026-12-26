@@ -73,29 +73,29 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="relative w-full max-w-2xl bg-bg border border-fg/10 rounded-[2rem] overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-2xl bg-bg border border-fg/10 rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-2xl flex flex-col max-h-[92dvh]" dir="rtl">
         
         {/* Header */}
-        <div className="p-6 border-b border-fg/5 flex items-center justify-between shrink-0 bg-gradient-to-r from-blue-900/40 to-indigo-900/40">
+        <div className="p-4 sm:p-6 border-b border-fg/5 flex items-center justify-between shrink-0 bg-gradient-to-r from-red-600 to-rose-600 text-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center">
-              <ShieldCheck size={24} />
+            <div className="w-10 h-10 bg-white/15 text-white rounded-xl flex items-center justify-center shrink-0">
+              <ShieldCheck size={22} />
             </div>
             <div>
-              <h3 className="font-black text-xl text-white">بيع حسابك (P2P آمن)</h3>
-              <p className="text-xs text-blue-200/60 mt-1">منصة آمنة بضمان AtlasVault</p>
+              <h3 className="font-black text-base sm:text-xl text-white">بيع حسابك (P2P آمن)</h3>
+              <p className="text-[11px] sm:text-xs text-white/80 mt-0.5 sm:mt-1">منصة آمنة بضمان Touskié</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors">
+          <button onClick={onClose} className="w-10 h-10 flex items-center justify-center bg-black/20 hover:bg-black/35 text-white rounded-full transition-colors shrink-0" aria-label="إغلاق">
             <X size={18} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto">
+        <div className="p-4 sm:p-6 overflow-y-auto">
           {isSuccess ? (
             <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
               <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 rounded-full flex items-center justify-center mb-4">
@@ -111,7 +111,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex gap-4">
                 <AlertTriangle size={24} className="text-amber-500 shrink-0 mt-1" />
                 <p className="text-sm text-amber-500/90 leading-relaxed font-bold">
-                  هذا النموذج يعتبر عقداً مُلزماً بينك وبين المشتري برعاية AtlasVault. تقديم معلومات خاطئة يعرضك للحظر النهائي والملاحقة. نوفر هذه المساحة لخلق بيئة تداول آمنة وشفافة.
+                  هذا النموذج يعتبر عقداً مُلزماً بينك وبين المشتري برعاية Touskié. تقديم معلومات خاطئة يعرضك للحظر النهائي والملاحقة. نوفر هذه المساحة لخلق بيئة تداول آمنة وشفافة.
                 </p>
               </div>
 
@@ -121,7 +121,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                   <select 
                     value={accountType} 
                     onChange={e => setAccountType(e.target.value)}
-                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500"
+                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500"
                     required
                   >
                     <option>ألعاب (Valorant, FF, الخ)</option>
@@ -138,7 +138,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                     value={price}
                     onChange={e => setPrice(e.target.value)}
                     placeholder="مثال: 50"
-                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500"
+                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500"
                     required
                   />
                 </div>
@@ -150,7 +150,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   placeholder="عدد السكنات، المستوى، تاريخ الإنشاء، وهل يمتلك إيميل أساسي؟"
-                  className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm min-h-[100px] resize-none focus:outline-none focus:border-blue-500"
+                  className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm min-h-[100px] resize-none focus:outline-none focus:border-red-500"
                   required
                 />
               </div>
@@ -163,7 +163,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
                     placeholder="2X XXX XXX"
-                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500"
+                    className="w-full bg-fg/5 border border-fg/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-red-500"
                     required
                   />
                 </div>
@@ -195,7 +195,7 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                     type="checkbox" 
                     checked={isAgreed}
                     onChange={e => setIsAgreed(e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 bg-fg/5 border-fg/20"
+                    className="mt-1 w-4 h-4 rounded accent-red-600 text-red-600 focus:ring-red-500 bg-fg/5 border-fg/20"
                   />
                   <span className="text-sm text-fg/80 leading-relaxed font-bold">
                     أقر بأنني المالك الأصلي للحساب والمخول الوحيد ببيعه. أتعهد بنقل الملكية للمشتري بالكامل أو للإدارة، وأوافق على أن هذا تعهد مُلزم. وأعلم أن أي محاولة تلاعب ستؤدي لحظر IP الخاص بي وإبلاغ الجهات المختصة لضمان أمان مجتمعنا.
@@ -203,18 +203,18 @@ export const P2PModal: React.FC<P2PModalProps> = ({ isOpen, onClose, user }) => 
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-fg/5 flex justify-end gap-3">
+              <div className="pt-4 border-t border-fg/5 flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3">
                 <button 
                   type="button" 
                   onClick={onClose}
-                  className="px-6 py-3 font-bold text-fg/60 hover:text-fg hover:bg-fg/5 rounded-xl transition-colors"
+                  className="w-full sm:w-auto px-6 py-3 min-h-[44px] font-bold text-fg/60 hover:text-fg hover:bg-fg/5 rounded-xl transition-colors"
                 >
                   إلغاء
                 </button>
                 <button 
                   type="submit" 
                   disabled={!isAgreed || isUploading}
-                  className="px-8 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black rounded-xl hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-8 py-3 min-h-[48px] bg-gradient-to-r from-red-600 to-rose-600 text-white font-black rounded-xl hover:shadow-[0_0_20px_rgba(220,38,38,0.4)] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
                 >
                   {isUploading ? (
                     <>

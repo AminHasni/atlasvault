@@ -1,25 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     // --- Helper Functions ---
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
-    function isAdmin() { 
+
+    function isSuperAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email == 'aminehasni20@gmail.com' && request.auth.token.email_verified == true) || 
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      ); 
+        (request.auth.token.email == 'aminehasni20@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'superadmin')
+      );
     }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
     function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
     function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
 
     // --- Validation Blueprints ---
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role'])
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 256
+        && data.role in ['admin', 'superadmin']
+        && (!('assignedAt' in data) || data.assignedAt is timestamp)
+        && (!('assignedBy' in data) || (data.assignedBy is string && data.assignedBy.size() <= 128));
+    }
+
     function isValidUser(data) {
       return data.keys().hasAll(['userId', 'email', 'balance', 'createdAt', 'updatedAt'])
         && data.userId == request.auth.uid
-        && data.email is string
-        && data.balance is number;
+        && data.email is string && data.email.size() <= 256
+        && data.balance is number
+        && !('role' in data)
+        && !('isAdmin' in data)
+        && !('isSuperAdmin' in data);
     }
 
     function isValidOrder(data) {
@@ -33,10 +59,10 @@ service cloud.firestore {
     }
 
     function isValidMessage(data) {
-       return data.keys().hasAll(['text', 'senderId', 'isAdmin', 'createdAt'])
-         && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
-         && data.senderId == request.auth.uid
-         && data.isAdmin is bool;
+      return data.keys().hasAll(['text', 'senderId', 'isAdmin', 'createdAt'])
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+        && data.senderId == request.auth.uid
+        && data.isAdmin is bool;
     }
 
     function isValidWishlist(data) {
@@ -46,9 +72,46 @@ service cloud.firestore {
     }
 
     function isValidProduct(data) {
-       return data.keys().hasAll(['id', 'name', 'price', 'category', 'image', 'rating'])
-       && data.name is string && data.name.size() > 0
-       && data.price is number && data.price >= 0;
+      return data.keys().hasAll(['id', 'name', 'price', 'category', 'image', 'rating'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 500
+        && data.category is string && data.category.size() <= 255
+        && data.image is string && data.image.size() <= 100
+        && data.price is number && data.price >= 0;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll(['userId', 'title', 'description', 'status']) &&
+        data.userId is string && data.userId.size() <= 128 &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 256)) &&
+        data.title is string && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.status in ['pending', 'in-progress', 'completed', 'rejected'] &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('unreadMessagesAdmin' in data) || data.unreadMessagesAdmin is number) &&
+        (!('unreadMessagesUser' in data) || data.unreadMessagesUser is number);
+    }
+
+    function isValidP2PRequest(data) {
+      return data.keys().hasAll(['userId', 'accountType', 'description', 'price', 'phone', 'status']) &&
+        data.userId == request.auth.uid &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 256)) &&
+        data.accountType is string && data.accountType.size() <= 200 &&
+        data.description is string && data.description.size() <= 3000 &&
+        data.price is number && data.price >= 0 &&
+        data.phone is string && data.phone.size() <= 64 &&
+        (!('proofUrl' in data) || data.proofUrl is string) &&
+        data.status in ['pending', 'approved', 'rejected', 'completed'] &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'isRead']) &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() <= 200 &&
+        data.message is string && data.message.size() <= 500 &&
+        data.isRead is bool &&
+        (!('link' in data) || (data.link is string && data.link.size() <= 200)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
     }
 
     function isOrderOwner(orderId) {
@@ -56,132 +119,134 @@ service cloud.firestore {
       return orderDoc != null && orderDoc.data.userId == request.auth.uid;
     }
 
-    // --- Collection Matches ---
-
-    match /admins/{userId} {
-      allow get: if isSignedIn();
-    }
-
-    match /products/{productId} {
-      allow read: if true;
-      allow create, update: if isAdmin() && isValidProduct(incoming());
-      allow delete: if isAdmin();
-    }
-
-    match /accountCategories/{categoryId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /giftCodes/{code} {
-      allow read: if isAdmin();
-      allow get: if isSignedIn();
-      allow update: if isSignedIn() && (
-        isAdmin() || (
-          existing().status == 'active' && 
-          incoming().status == 'used' && 
-          incoming().usedBy == request.auth.uid &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedBy', 'usedAt'])
-        )
-      );
-      allow create, delete: if isAdmin();
-    }
-
-    match /heroSlides/{slideId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /categories/{categoryId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /transactions/{id} {
-      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    function isValidServiceRequest(data) {
-      return data.keys().hasAll(['userId', 'title', 'description', 'status']) &&
-             data.userId is string && data.userId.size() <= 128 &&
-             (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 256)) &&
-             data.title is string && data.title.size() <= 200 &&
-             data.description is string && data.description.size() <= 2000 &&
-             data.status in ['pending', 'in-progress', 'completed', 'rejected'] &&
-             (!('createdAt' in data) || data.createdAt is timestamp) &&
-             (!('unreadMessagesAdmin' in data) || data.unreadMessagesAdmin is number) &&
-             (!('unreadMessagesUser' in data) || data.unreadMessagesUser is number);
-    }
-
     function isServiceRequestOwner(requestId) {
       let reqDoc = get(/databases/$(database)/documents/serviceRequests/$(requestId));
       return reqDoc != null && reqDoc.data.userId == request.auth.uid;
     }
 
+    // --- Collection Matches ---
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isSuperAdmin() && isValidAdminRole(incoming());
+      allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if isValidId(productId) && (isSuperAdmin() || (isAdmin() && isValidProduct(incoming())));
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /accountCategories/{categoryId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || isAdmin();
+    }
+
+    match /giftCodes/{code} {
+      allow list, get: if isSuperAdmin() || isAdmin();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && (isSuperAdmin() || isAdmin() || (
+        incoming().keys().hasAll(['code', 'value', 'status']) &&
+        incoming().code is string && incoming().code.size() <= 128 &&
+        incoming().value is number && incoming().value > 0 &&
+        incoming().status == 'active'
+      ));
+      allow update: if isSignedIn() && (
+        isSuperAdmin() || isAdmin() || (
+          existing().status == 'active' &&
+          incoming().status == 'used' &&
+          incoming().usedBy == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedBy', 'usedAt'])
+        )
+      );
+      allow delete: if isSuperAdmin() || isAdmin();
+    }
+
+    match /heroSlides/{slideId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || isAdmin();
+    }
+
+    match /transactions/{id} {
+      allow list: if isSuperAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()));
+      allow get: if isValidId(id) && (isSuperAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())));
+      allow create: if isValidId(id) && (isSuperAdmin() || (isSignedIn() && (incoming().userId == request.auth.uid || isAdmin())));
+      allow update, delete: if isValidId(id) && isSuperAdmin();
+    }
+
     match /serviceRequests/{requestId} {
-      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn() && isValidServiceRequest(incoming()) && incoming().userId == request.auth.uid;
-      allow update: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'unreadMessagesAdmin', 'unreadMessagesUser']));
-      allow delete: if isAdmin();
-      
+      allow list: if isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow get: if isValidId(requestId) && (isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow create: if isValidId(requestId) && (isSuperAdmin() || (isSignedIn() && isValidServiceRequest(incoming()) && incoming().userId == request.auth.uid));
+      allow update: if isValidId(requestId) && (isSuperAdmin() || isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'unreadMessagesAdmin', 'unreadMessagesUser'])));
+      allow delete: if isValidId(requestId) && (isSuperAdmin() || isAdmin());
+
       match /messages/{messageId} {
-        allow read: if isSignedIn() && (isServiceRequestOwner(requestId) || isAdmin());
-        allow create: if isSignedIn() && isValidMessage(incoming()) && (isServiceRequestOwner(requestId) || isAdmin());
+        allow list: if isSuperAdmin() || (isSignedIn() && (isServiceRequestOwner(requestId) || isAdmin()));
+        allow get: if isValidId(messageId) && (isSuperAdmin() || (isSignedIn() && (isServiceRequestOwner(requestId) || isAdmin())));
+        allow create: if isValidId(messageId) && (isSuperAdmin() || (isSignedIn() && isValidMessage(incoming()) && (isServiceRequestOwner(requestId) || isAdmin())));
+        allow update, delete: if isValidId(messageId) && isSuperAdmin();
       }
     }
 
-    function isValidNotification(data) {
-      return data.keys().hasAll(['userId', 'title', 'message', 'isRead']) &&
-             data.userId is string && data.userId.size() <= 128 &&
-             data.title is string && data.title.size() <= 200 &&
-             data.message is string && data.message.size() <= 500 &&
-             data.isRead is bool &&
-             (!('link' in data) || (data.link is string && data.link.size() <= 200)) &&
-             (!('createdAt' in data) || data.createdAt is timestamp);
+    match /p2pRequests/{requestId} {
+      allow list: if isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow get: if isValidId(requestId) && (isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow create: if isValidId(requestId) && (isSuperAdmin() || (isSignedIn() && isValidP2PRequest(incoming())));
+      allow update, delete: if isValidId(requestId) && (isSuperAdmin() || isAdmin());
     }
 
     match /notifications/{notificationId} {
-      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn() && isValidNotification(incoming());
-      allow update: if (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])));
-      allow delete: if isAdmin();
+      allow list: if isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow get: if isValidId(notificationId) && (isSuperAdmin() || isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow create: if isValidId(notificationId) && (isSuperAdmin() || (isSignedIn() && isValidNotification(incoming())));
+      allow update: if isValidId(notificationId) && (isSuperAdmin() || isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])));
+      allow delete: if isValidId(notificationId) && (isSuperAdmin() || isAdmin());
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId) && isValidUser(incoming());
-      allow update: if (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt', 'balance', 'fcmToken', 'cart']))
-                  || (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt', 'fcmToken', 'cart']));
+      allow get: if isValidId(userId) && (isSuperAdmin() || isOwner(userId) || isAdmin());
+      allow list: if isSuperAdmin() || isAdmin();
+      allow create: if isValidId(userId) && (isSuperAdmin() || (isOwner(userId) && isValidUser(incoming())));
+      allow update: if isValidId(userId) && (
+        isSuperAdmin() ||
+        (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt', 'balance', 'fcmToken', 'cart', 'phoneNumber'])) ||
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt', 'fcmToken', 'cart']))
+      );
+      allow delete: if isValidId(userId) && isSuperAdmin();
     }
 
     match /orders/{orderId} {
-      allow get: if isOwner(existing().userId) || isAdmin();
-      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
-      allow create: if isSignedIn() && isValidOrder(incoming());
-      allow update: if (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'unreadMessagesAdmin', 'unreadMessagesUser']))
-                    || (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'unreadMessagesAdmin', 'unreadMessagesUser']));
-      allow delete: if isAdmin();
-      
+      allow get: if isValidId(orderId) && (isSuperAdmin() || isOwner(existing().userId) || isAdmin());
+      allow list: if isSuperAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(orderId) && (isSuperAdmin() || (isSignedIn() && isValidOrder(incoming())));
+      allow update: if isValidId(orderId) && (
+        isSuperAdmin() ||
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'unreadMessagesAdmin', 'unreadMessagesUser'])) ||
+        (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'unreadMessagesAdmin', 'unreadMessagesUser']))
+      );
+      allow delete: if isValidId(orderId) && (isSuperAdmin() || isAdmin());
+
       match /messages/{messageId} {
-        allow read: if isSignedIn() && (isOrderOwner(orderId) || isAdmin());
-        allow create: if isSignedIn() && isValidMessage(incoming()) && (isOrderOwner(orderId) || isAdmin());
+        allow list: if isSuperAdmin() || (isSignedIn() && (isOrderOwner(orderId) || isAdmin()));
+        allow get: if isValidId(messageId) && (isSuperAdmin() || (isSignedIn() && (isOrderOwner(orderId) || isAdmin())));
+        allow create: if isValidId(messageId) && (isSuperAdmin() || (isSignedIn() && isValidMessage(incoming()) && (isOrderOwner(orderId) || isAdmin())));
+        allow update, delete: if isValidId(messageId) && isSuperAdmin();
       }
     }
 
     match /wishlists/{userId} {
-      allow get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidWishlist(incoming());
-      allow update: if isOwner(userId) && isValidWishlist(incoming());
-    }
-
-    // fallback deny
-    match /{document=**} {
-      allow read, write: if false;
+      allow get: if isValidId(userId) && (isSuperAdmin() || isOwner(userId));
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(userId) && (isSuperAdmin() || (isOwner(userId) && isValidWishlist(incoming())));
+      allow delete: if isValidId(userId) && isSuperAdmin();
     }
   }
 }
